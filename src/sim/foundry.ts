@@ -47,7 +47,7 @@ export function runFoundry(g: Game, dt: number, events: GameEvent[]) {
       if (b.t >= POUR_BY) b.poured = 0
     }
     b.t += d * (b.cooling === 'fast' && b.poured !== null ? 2 : 1)
-    if (b.t < 1) continue
+    if (b.t < 1 - 1e-9) continue
     if (b.poured === null) b.poured = 0
     const q = quality(b)
     for (let i = 0; i < (u.foundry.upgrades.includes('twin') ? 2 : 1); i++) {
