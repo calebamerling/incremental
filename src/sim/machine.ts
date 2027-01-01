@@ -65,6 +65,8 @@ export function meshRatio(a: Part, b: Part, ea: number, eb: number): number | nu
 }
 const beltRatio = (a: Part, b: Part) => (a.type === 'stacked' ? 1 / 3 : 1) * (b.type === 'stacked' ? 3 : 1)
 
+/** Every Slag ever earned adds a little pay for good, so each run starts stronger than the last. */
+export const temper = (u: Universe) => 0.02 * u.melt.total
 export const castBonus = (p: Part) => (p.cast ? 0.05 + 0.2 * p.quality : 0)
 
 export function evaluate(u: Universe, opts: { hand?: boolean } = {}): Machine {
@@ -290,7 +292,7 @@ function pay(u: Universe, t: Train, falling: boolean): number {
     const x = Math.abs(n.rpm) / n.want
     n.inBand = x >= 1 - band && x <= 1 + band
     const shape = speedPay(x, band)
-    const bonus = 1 + n.mods.pay + castBonus(n.part) + whole + cabinet + (n.inBand && hasNode(u, 'p5') ? 0.35 : 0) + (type !== 'spinner' && hasNode(u, 'm4') ? 0.3 : 0)
+    const bonus = 1 + temper(u) + n.mods.pay + castBonus(n.part) + whole + cabinet + (n.inBand && hasNode(u, 'p5') ? 0.35 : 0) + (type !== 'spinner' && hasNode(u, 'm4') ? 0.3 : 0)
     const special = (hasNode(u, 'p6') && Math.abs(x - 1) <= 0.05 ? 2 : 1) * (falling && hasNode(u, 'm6') ? 2.5 : 1)
     n.income = PARTS[type].pay! * Math.pow(PAY_STEP, levelOf(u, type)) * shape * bonus * special
     sum += n.income

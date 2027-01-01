@@ -1,7 +1,7 @@
 import type { Game, LevelKey, Part, PartType, Run, Universe } from './types'
 import { BELT_REACH, LEVELS, PARTS } from '../content/parts'
 import { gridSize, here, makePart } from './state'
-import { hasNode } from './machine'
+import { evaluate, hasNode, type Train } from './machine'
 import { repairCost, repaired } from './wear'
 
 export type Result = { ok: true; part?: Part; note?: string } | { ok: false; why: string }
@@ -16,7 +16,12 @@ export function unlocked(u: Universe, t: PartType): boolean {
 }
 const priceAt = (u: Universe, t: PartType, n: number) =>
   Math.ceil(PARTS[t].cost * Math.pow(PARTS[t].growth, Math.max(0, n)) * (PARTS[t].group === 'crank' && u.melt.branches.includes('mass') ? 1.5 : 1))
-export const price = (u: Universe, t: PartType) => priceAt(u, t, u.run.bought[t] ?? 0)
+/** With no crank or no output at all, the basic one is free, so nobody can spend themselves into a corner. */
+function rescue(u: Universe, t: PartType) {
+  const all = [...u.run.parts, ...u.run.tray]
+  return (t === 'hand' && !all.some(p => PARTS[p.type].group === 'crank')) || (t === 'spinner' && !all.some(p => PARTS[p.type].group === 'output'))
+}
+export const price = (u: Universe, t: PartType) => (rescue(u, t) ? 0 : priceAt(u, t, u.run.bought[t] ?? 0))
 export const levelPrice = (u: Universe, k: LevelKey) => Math.ceil(LEVELS[k].cost * Math.pow(LEVELS[k].growth, u.run.owned[k] ?? 0))
 
 export function cells(t: PartType, x: number, y: number) {
@@ -177,11 +182,19 @@ export function rebuild(g: Game, i: number): Result {
 }
 export function rebuildAll(g: Game): number {
   let n = 0
-  for (const { i } of ghostLeft(here(g))) if (rebuild(g, i).ok) n++
+  // Stop at the first piece that costs too much, so money goes into one finished machine at a time.
+  for (const { i, p } of ghostLeft(here(g))) {
+    const r = rebuild(g, i)
+    if (r.ok) n++
+    else if (here(g).run.money < price(here(g), p.type)) break
+  }
   return n
 }
-export const outline = (parts: Part[]): Run['ghost'] => {
-  const solid = parts.filter(p => p.type !== 'belt')
-  const at = (id?: number) => solid.findIndex(p => p.id === id)
-  return [...solid.map(p => ({ type: p.type, x: p.x, y: p.y })), ...parts.filter(p => p.type === 'belt').map(p => ({ type: p.type, x: 0, y: 0, a: at(p.a), b: at(p.b) }))]
+/** The layout as a list of pieces: whole machines in turn, best value for money first. */
+export function outline(u: Universe): Run['ghost'] {
+  const value = (t: Train) => t.income / t.nodes.reduce((c, n) => c + PARTS[n.part.type].cost, 1)
+  const parts = evaluate(u, { hand: true }).trains.sort((a, b) => value(b) - value(a))
+    .flatMap(t => [...t.nodes.filter(n => n.part.type !== 'belt'), ...t.belts].map(n => n.part))
+  const at = (id?: number) => parts.findIndex(p => p.id === id)
+  return parts.map(p => (p.type === 'belt' ? { type: p.type, x: 0, y: 0, a: at(p.a), b: at(p.b) } : { type: p.type, x: p.x, y: p.y }))
 }

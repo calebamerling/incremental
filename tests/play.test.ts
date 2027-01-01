@@ -62,6 +62,22 @@ describe('buying and moving', () => {
   })
 })
 
+describe('no dead ends', () => {
+  it('gives a free spinner and crank to someone with no money and neither', () => {
+    const g = bare(), u = here(g); u.run.money = 0; put(g, 'large', 2, 2)
+    expect(buyPart(g, 'hand', { x: 4, y: 4 }).ok).toBe(true); expect(buyPart(g, 'spinner', { x: 5, y: 4 }).ok).toBe(true)
+    expect(price(u, 'spinner')).toBeGreaterThan(0); expect(price(u, 'hand')).toBeGreaterThan(0)
+    for (const p of [...u.run.parts]) removePart(g, p.id)
+    expect(u.run.money).toBe(0)
+  })
+  it('rebuilds one whole machine before starting the next', () => {
+    const g = bare(), u = here(g); u.run.earned = MELT_AT * 2
+    put(g, 'large', 5, 4); put(g, 'small', 7, 0); put(g, 'spring', 0, 0); put(g, 'spinner', 1, 0)
+    melt(g, []); u.run.parts = []; u.run.money = 45; rebuildAll(g)
+    expect(steadyRate(u)).toBeGreaterThan(0)
+  })
+})
+
 describe('wear', () => {
   it('gives the first quirk within a few minutes and never more than three', () => {
     const g = earner(), ev = run(g, 60 * 45, 1)

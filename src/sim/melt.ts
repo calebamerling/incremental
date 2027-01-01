@@ -4,7 +4,7 @@ import { here, newRun, startRun } from './state'
 import { outline, type Result } from './actions'
 import { evaluate, hasNode } from './machine'
 
-export const MELT_AT = 20000
+export const MELT_AT = 14000
 const no = (why: string): Result => ({ ok: false, why })
 
 /** Worn, quirky machines melt into a little more Slag, up to half again. */
@@ -19,17 +19,23 @@ export const foundryOpen = (u: Universe) => u.melt.count >= 2
 export function melt(g: Game, keep: number[]): Result {
   const u = here(g), slag = slagFor(u), old = u.run
   if (slag < 1) return no('Not enough made yet.')
-  const all = [...old.parts, ...old.tray]
+  const all = [...old.parts, ...old.tray], ghost = outline(u)
   const kept = [...new Set(keep)].map(id => all.find(p => p.id === id)).filter(p => !!p).slice(0, keepSlots(u))
   u.melt.slag += slag; u.melt.total += slag; u.melt.count++
   u.melt.fastest = Math.min(u.melt.fastest ?? Infinity, old.time)
   g.stats.melts.push({ at: Math.round(g.stats.played + g.stats.offline), runTime: Math.round(old.time), slag })
   u.run = newRun()
   u.run.money += Math.min(2000, 15 * u.melt.total)
-  u.run.ghost = old.parts.length ? outline(old.parts) : old.ghost
+  u.run.ghost = old.parts.length ? ghost : old.ghost
   for (const p of kept) { p.a = p.b = undefined; p.keepsake = true; p.charge = 0; p.falling = false; u.run.tray.push(p) }
   startRun(g)
   return { ok: true }
+}
+
+/** True once carrying on earns Slag more slowly than a fresh run probably would. */
+export function slowing(u: Universe): boolean {
+  const now = slagFor(u)
+  return now > 0 && (slagFor(u, u.run.earned + evaluate(u).income * 1800) - now) / 1800 < (0.6 * now) / (u.run.time + 300)
 }
 
 export const branchOf = (id: string) => (Object.keys(BRANCHES) as BranchKey[]).find(b => BRANCHES[b].nodes.some(n => n.id === id))
