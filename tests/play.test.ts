@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buyLevel, buyPart, movePart, placeFromTray, price, rebuildAll, removePart, repair, sellFromTray, setLevel, wind } from '../src/sim/actions'
+import { buyLevel, buyPart, ghostLeft, movePart, placeFromTray, price, rebuildAll, removePart, repair, sellFromTray, setLevel, wind } from '../src/sim/actions'
 import { Live, goOffline } from '../src/sim/live'
 import { MELT_AT, buyNode, buyPermanent, keepSlots, melt, nodeCost, nodeProblem, respec, slagFor } from '../src/sim/melt'
 import { evaluate, steadyRate } from '../src/sim/machine'
@@ -69,6 +69,12 @@ describe('no dead ends', () => {
     expect(price(u, 'spinner')).toBeGreaterThan(0); expect(price(u, 'hand')).toBeGreaterThan(0)
     for (const p of [...u.run.parts]) removePart(g, p.id)
     expect(u.run.money).toBe(0)
+  })
+  it('starts a new run clear of the old outline', () => {
+    const g = bare(), u = here(g); u.run.earned = MELT_AT * 2
+    put(g, 'spring', 2, 3); put(g, 'large', 4, 3)
+    melt(g, []); u.run.money = 1e6; rebuildAll(g)
+    expect(ghostLeft(u)).toEqual([])
   })
   it('rebuilds one whole machine before starting the next', () => {
     const g = bare(), u = here(g); u.run.earned = MELT_AT * 2

@@ -1,6 +1,6 @@
 # Incremental Machine: Spec
 
-Status: **waiting for approval**. No code is written until this is approved.
+Status: **approved**. Layer 1 is built and waiting for a playtest. Layers 2 to 4 are not started.
 
 Items marked **[call]** were not discussed in detail. They are proposals to check while reading.
 All numbers are starting values. The pacing simulator and playtests will change them.
@@ -369,3 +369,20 @@ Each stage is tested and committed before the next begins.
 | Side tabs become chores | One at a time, automated by the next layer, never needed to finish |
 | Oddity or echoes run away | Bonuses add instead of multiply, ceilings, no chaining, no loops, searched by the simulator |
 | Scope: four layers, four tabs and an ending | Layer 1 has to be fun on its own before anything else is built |
+
+---
+
+## 13. Decisions made while building layer 1
+
+| Decision | Why |
+|---|---|
+| Every Slag ever earned adds 2% to all pay, permanently | Without it, simulated runs barely got faster after a Melt |
+| A first spinner is free, and so is a hand crank if you have no crank | A simulated player spent its last money on gears and could never earn again |
+| "Rebuild" finishes one whole machine at a time, best value first | It used to scatter money over unfinished machines |
+| Output upgrades raise both pay and the force needed, and can be turned back down | This keeps layouts changing within a run without trapping anyone |
+| Friction is a share of the driving force | It matters equally for small and large machines, and can't stop one by itself |
+| Small ratio errors caused by quirks grind instead of locking | Wear must never stop a machine |
+| Outputs rest while a weight rises, then run hard as it falls | It gives weights a clear job: short bursts strong enough for heavy outputs |
+| The stacked gear slows belts that run from its hub | A small gear on top of a large one could not be reached on a flat grid |
+| Hammer, weight, flywheel, stacked gear and bench sizes are permanent Workshop purchases | They add options to every branch, so they shouldn't cost a branch |
+| The first Melt needs 14,000 earned | Simulated casual players reach it at a median of about 20 minutes |

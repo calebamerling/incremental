@@ -1,4 +1,5 @@
 import type { Game, Part, PartType, Run, Universe } from './types'
+import { PARTS } from '../content/parts'
 
 export const VERSION = 1
 export const newRun = (): Run => ({
@@ -25,8 +26,13 @@ export function newGame(seed = 1): Game {
 /** Every run begins with a hand crank on the grid, so no reset can strand the player. */
 export function startRun(g: Game) {
   const u = here(g)
-  const { w, h } = gridSize(u)
-  u.run.parts.push(makePart(g, 'hand', Math.floor(w / 2) - 2, Math.floor(h / 2), 0))
+  const { w, h } = gridSize(u), plan = u.run.ghost
+  // Never sit on the outline of the last layout, unless it had a hand crank to stand in for.
+  const old = plan.find(p => p.type === 'hand')
+  const clear = (x: number, y: number) => !plan.some(p => p.type !== 'belt' && Math.abs(p.x - x) < (PARTS[p.type].size + 1) / 2 && Math.abs(p.y - y) < (PARTS[p.type].size + 1) / 2)
+  let at = old ? { x: old.x, y: old.y } : { x: Math.floor(w / 2) - 2, y: Math.floor(h / 2) }
+  if (!old && !clear(at.x, at.y)) for (let i = 0; i < w * h; i++) if (clear(i % w, Math.floor(i / w))) { at = { x: i % w, y: Math.floor(i / w) }; break }
+  u.run.parts.push(makePart(g, 'hand', at.x, at.y, 0))
   u.run.bought.hand = 1
 }
 export const here = (g: Game) => g.universes[g.current]
